@@ -128,16 +128,7 @@ public class GZIPEncodingInterceptor implements AsyncWriterInterceptor {
                                 primaryFailure.addSuppressed(finishFailure);
                             }
                         }
-                        try {
-                            context.setAsyncOutputStream(old);
-                        } catch (RuntimeException restoreFailure) {
-                            if (primaryFailure == null) {
-                                throw restoreFailure;
-                            }
-                            if (primaryFailure != restoreFailure) {
-                                primaryFailure.addSuppressed(restoreFailure);
-                            }
-                        }
+                        context.setAsyncOutputStream(old);
                         if (failure == null && primaryFailure != null) {
                             throw (CompletionException) primaryFailure;
                         }
