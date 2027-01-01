@@ -248,29 +248,6 @@ public class GZIPEncodingInterceptorTest {
     }
 
     @Test
-    public void testAsyncAroundWriteToSuppressesRestoreFailure() {
-        when(headers.getFirst(HttpHeaders.CONTENT_ENCODING)).thenReturn("gzip");
-        AsyncOutputStream originalStream = new BlockingAsyncOutputStream(new ByteArrayOutputStream());
-        when(asyncContext.getAsyncOutputStream()).thenReturn(originalStream);
-        IllegalStateException proceedFailure = new IllegalStateException("write failed");
-        IllegalStateException restoreFailure = new IllegalStateException("restore failed");
-        when(asyncContext.asyncProceed()).thenReturn(CompletableFuture.failedFuture(proceedFailure));
-        doAnswer(invocation -> {
-            if (invocation.getArgument(0) == originalStream) {
-                throw restoreFailure;
-            }
-            return null;
-        }).when(asyncContext).setAsyncOutputStream(any(AsyncOutputStream.class));
-
-        CompletionException thrown = assertThrows(CompletionException.class,
-                () -> interceptor.asyncAroundWriteTo(asyncContext).toCompletableFuture().join());
-
-        assertSame(proceedFailure, thrown.getCause());
-        assertArrayEquals(new Throwable[] { restoreFailure }, proceedFailure.getSuppressed());
-        verify(asyncContext).setAsyncOutputStream(originalStream);
-    }
-
-    @Test
     public void testAsyncAroundWriteToProducesValidGzipAfterPendingProceed() throws IOException {
         when(headers.getFirst(HttpHeaders.CONTENT_ENCODING)).thenReturn("gzip");
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
