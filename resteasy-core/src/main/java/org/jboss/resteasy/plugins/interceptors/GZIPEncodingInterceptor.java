@@ -117,13 +117,29 @@ public class GZIPEncodingInterceptor implements AsyncWriterInterceptor {
             return context
                     .asyncProceed()
                     .whenComplete((v, failure) -> {
+                        Throwable primaryFailure = failure;
                         try {
                             gzipOutputStream.finish();
                         } catch (IOException e) {
-                            throw new CompletionException(e);
-
-                        } finally {
+                            CompletionException finishFailure = new CompletionException(e);
+                            if (primaryFailure == null) {
+                                primaryFailure = finishFailure;
+                            } else {
+                                primaryFailure.addSuppressed(finishFailure);
+                            }
+                        }
+                        try {
                             context.setAsyncOutputStream(old);
+                        } catch (RuntimeException restoreFailure) {
+                            if (primaryFailure == null) {
+                                throw restoreFailure;
+                            }
+                            if (primaryFailure != restoreFailure) {
+                                primaryFailure.addSuppressed(restoreFailure);
+                            }
+                        }
+                        if (failure == null && primaryFailure != null) {
+                            throw (CompletionException) primaryFailure;
                         }
                     });
 
